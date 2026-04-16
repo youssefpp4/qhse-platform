@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>QHSE Platform</title>
+
+<style>
+body{
+    font-family: Arial;
+    margin:0;
+    background:#ecf0f1;
+}
+
+header{
+    background:#2c3e50;
+    color:white;
+    padding:15px;
+    text-align:center;
+}
+
+nav{
+    display:flex;
+    justify-content:center;
+    background:#34495e;
+}
+
+nav button{
+    padding:10px;
+    margin:5px;
+    border:none;
+    color:white;
+    background:#27ae60;
+    border-radius:5px;
+}
+
+.section{
+    display:none;
+    padding:15px;
+}
+
+.active{
+    display:block;
+}
+
+.card{
+    background:white;
+    padding:15px;
+    margin:10px;
+    border-radius:10px;
+    box-shadow:0 0 10px rgba(0,0,0,0.1);
+}
+
+input{
+    padding:8px;
+    width:90%;
+}
+
+button{
+    padding:10px;
+    background:#27ae60;
+    color:white;
+    border:none;
+    border-radius:5px;
+    margin-top:10px;
+}
+</style>
+
+</head>
+
+<body>
+
+<header>
+<h1>QHSE Platform</h1>
+</header>
+
+<nav>
+<button onclick="show('home')">Accueil</button>
+<button onclick="show('iso')">ISO</button>
+<button onclick="show('incident')">Incident</button>
+<button onclick="show('dashboard')">Dashboard</button>
+</nav>
+
+<!-- HOME -->
+<div id="home" class="section active">
+<div class="card">
+<h2>Bienvenue</h2>
+<p>Plateforme QHSE ISO 9001 / ISO 45001</p>
+</div>
+</div>
+
+<!-- ISO -->
+<div id="iso" class="section">
+<div class="card">
+<h2>ISO 9001</h2>
+<p>Qualité - amélioration continue (PDCA)</p>
+</div>
+
+<div class="card">
+<h2>ISO 45001</h2>
+<p>Santé & Sécurité - analyse des risques</p>
+</div>
+</div>
+
+<!-- INCIDENT -->
+<div id="incident" class="section">
+<div class="card">
+<h2>Déclaration Incident</h2>
+
+<input id="desc" placeholder="Description de l'incident">
+
+<button onclick="saveIncident()">Enregistrer</button>
+
+<p id="msg"></p>
+</div>
+</div>
+
+<!-- DASHBOARD -->
+<div id="dashboard" class="section">
+<div class="card">
+<h2>Dashboard</h2>
+
+<p>Total incidents:</p>
+<h3 id="count">0</h3>
+
+<h3>Liste des incidents:</h3>
+<div id="list"></div>
+
+</div>
+</div>
+
+<script>
+
+function show(id){
+    let sections = document.querySelectorAll('.section');
+    sections.forEach(s => s.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+
+    if(id === 'dashboard'){
+        loadDashboard();
+    }
+}
+
+// Save incident in phone memory
+function saveIncident(){
+    let desc = document.getElementById("desc").value;
+
+    if(desc === ""){
+        alert("Ecris une description");
+        return;
+    }
+
+    let incidents = JSON.parse(localStorage.getItem("incidents") || "[]");
+
+    incidents.push(desc);
+
+    localStorage.setItem("incidents", JSON.stringify(incidents));
+
+    document.getElementById("msg").innerHTML = "Incident enregistré ✔";
+
+    document.getElementById("desc").value = "";
+}
+
+// Load dashboard
+function loadDashboard(){
+    let incidents = JSON.parse(localStorage.getItem("incidents") || "[]");
+
+    document.getElementById("count").innerText = incidents.length;
+
+    let list = "";
+
+    incidents.forEach((i, index) => {
+        list += "<div class='card'>#" + (index+1) + " - " + i + "</div>";
+    });
+
+    document.getElementById("list").innerHTML = list;
+}
+
+</script>
+
+</body>
+</html>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>function exportPDF(){
+
+    const { jsPDF } = window.jspdf;
+    let doc = new jsPDF();
+
+    let incidents = JSON.parse(localStorage.getItem("incidents") || "[]");
+
+    doc.setFontSize(16);
+    doc.text("QHSE INCIDENT REPORT", 10, 10);
+
+    let y = 20;
+
+    if(incidents.length === 0){
+        doc.text("No incidents recorded", 10, y);
+    } else {
+
+        incidents.forEach((i, index) => {
+
+            doc.setFontSize(12);
+            doc.text(`#${index+1}`, 10, y);
+            y += 7;
+
+            doc.text("Description: " + i.desc, 10, y);
+            y += 7;
+
+            doc.text("Severity: " + i.severity, 10, y);
+            y += 7;
+
+            doc.text("Date: " + i.date, 10, y);
+            y += 10;
+
+            // إذا الصفحة تعمّرت
+            if(y > 270){
+                doc.addPage();
+                y = 10;
+            }
+        });
+    }
+
+    doc.save("QHSE_Report.pdf");
+}
